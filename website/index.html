@@ -63,6 +63,34 @@
             font-size: 15px;
         }
 
+        /* Scrape info block */
+        .scrape-info {
+            display: inline-block;
+            margin-top: 14px;
+            padding: 10px 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.6;
+            text-align: left;
+        }
+
+        .scrape-info strong {
+            color: var(--text-main);
+        }
+
+        .scrape-info a {
+            color: var(--primary-blue);
+            text-decoration: none;
+            word-break: break-all;
+        }
+
+        .scrape-info a:hover {
+            text-decoration: underline;
+        }
+
         /* Responsive Grid Setup */
         .grid {
             display: grid;
@@ -154,6 +182,7 @@
             margin-bottom: 16px;
             display: -webkit-box;
             -webkit-line-clamp: 2;
+            line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
             height: 40px; /* Forces consistent height across cards */
@@ -221,6 +250,9 @@
             font-size: 14px;
             font-weight: 600;
             transition: background 0.2s ease;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
         }
 
         .btn:hover {
@@ -253,6 +285,9 @@
 <div class="container">
     <header>
         <h1>Otomoto Deal Scraper</h1>
+        <div id="scrapeInfo" class="scrape-info" style="display: none;"></div>
+        <br>
+        <button id="exportBtn" class="btn" onclick="exportStandalone()">⬇ Export standalone file</button>
     </header>
     
     <div id="errorBox" class="error-box">
@@ -276,6 +311,29 @@
     // Fallback Image generator if a car image fails to load
     const fallbackImage = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='240' viewBox='0 0 320 240'><rect width='320' height='240' fill='%23cbd5e1'/><text x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='16' fill='%2364748b'>No Image Available</text></svg>";
 
+    function renderScrapeInfo() {
+        const infoBox = document.getElementById('scrapeInfo');
+        if (typeof scrapeInfo === 'undefined' || !scrapeInfo) {
+            return;
+        }
+
+        let html = '';
+        if (scrapeInfo.scrapedAt) {
+            html += `<strong>Scraped:</strong> ${scrapeInfo.scrapedAt}<br>`;
+        }
+        if (typeof scrapeInfo.articleCount === 'number') {
+            html += `<strong>Offers:</strong> ${scrapeInfo.articleCount}<br>`;
+        }
+        if (scrapeInfo.sourceLink) {
+            html += `<strong>Source:</strong> <a href="${scrapeInfo.sourceLink}"target="_blank" rel="noopener"> Link </a>`;
+        }
+
+        if (html) {
+            infoBox.innerHTML = html;
+            infoBox.style.display = 'inline-block';
+        }
+    }
+
     function loadData() {
         try {
             // Check if 'articles' array exists in output.js
@@ -287,6 +345,7 @@
             const sortedArticles = [...articles].sort((a, b) => b.scoredPoints - a.scoredPoints);
 
             document.getElementById('errorBox').style.display = 'none';
+            renderScrapeInfo();
             renderGrid(sortedArticles);
 
         } catch (error) {
@@ -369,6 +428,47 @@
             `;
             grid.appendChild(card);
         });
+    }
+
+    // Export the page as a single self-contained HTML file (inlines output.js data)
+    function exportStandalone() {
+        if (typeof articles === 'undefined' || !Array.isArray(articles) || articles.length === 0) {
+            alert('No data to export. Run main.py first.');
+            return;
+        }
+
+        const clone = document.documentElement.cloneNode(true);
+
+        // Remove the export button from the exported file
+        const exportBtn = clone.querySelector('#exportBtn');
+        if (exportBtn) {
+            exportBtn.remove();
+        }
+
+        // Replace the external <script src="../output.js"> with inlined data
+        clone.querySelectorAll('script').forEach(script => {
+            if (script.src && script.src.includes('output.js')) {
+                const inline = document.createElement('script');
+                let dataScript = 'const articles = ' + JSON.stringify(articles).replace(/<\//g, '<\\/') + ';';
+                if (typeof scrapeInfo !== 'undefined' && scrapeInfo) {
+                    dataScript += '\\nconst scrapeInfo = ' + JSON.stringify(scrapeInfo).replace(/<\//g, '<\\/') + ';';
+                }
+                inline.textContent = dataScript;
+                script.replaceWith(inline);
+            }
+        });
+
+        const html = '<!DOCTYPE html>\n' + new XMLSerializer().serializeToString(clone);
+
+        const blob = new Blob([html], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'otomoto-deals.html';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     }
 
     // Run dashboard initialization on page load

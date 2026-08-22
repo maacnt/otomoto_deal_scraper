@@ -6,6 +6,7 @@ from bs4 import BeautifulSoup # type: ignore
 import random
 import webbrowser
 import os
+import re
 
 # FILE IMPORT
 import shared
@@ -43,9 +44,8 @@ def send_request():
     print("Website loaded")
 
     #total_articles = soup.find("b").text # they had to change it :skull:
-    total_articles = soup.find("p", class_="ooa-1h4mewe").text
-    total_articles = [int(s) for s in total_articles.split() if s.isdigit()]
-    total_articles = sum(total_articles)
+    text = str(soup.find("p", class_="ooa-1h4mewe").text).replace(" ", "")
+    total_articles = int(re.search(r'\d+', text).group())
     print("[:] Found total articles:", total_articles)
 
     should_be_pages = math.ceil(int(total_articles) / 32)
@@ -91,7 +91,7 @@ def main():
 
     debug_print(f"[DEBUG] include_damaged_vehicles: {shared.include_damaged_vehicles}")
     if shared.include_damaged_vehicles:
-        print("[:] Reenacting scraping process for damaged vehicles (they will be included with [D]). If you do not wish to include them, set your filters to undamaged only")
+        print("[:] Reenacting scraping process for damaged vehicles (they   ill be included with [D]). If you do not wish to include them, set your filters to undamaged only")
         shared.link_to_look = change_damaged_vehicles_param(shared.link_to_look, "1")
         pages = send_request()
         getscrapingdata(pages, True, shared.link_to_look)
@@ -118,7 +118,7 @@ def main():
     # Write articles array to CSV
     if not use_csv_instead:
         debug_print("[DEBUG] Writing articles to .js file")
-        write_to_js(articles)
+        write_to_js(articles, shared.link_to_look)
 
     if use_csv_instead:
         debug_print("[DEBUG] Writing articles to CSV")

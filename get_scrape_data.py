@@ -33,13 +33,47 @@ def getscrapingdata(pages, include_damaged_vehicles, link_to_look):
             engine_l = engine_hp = extra_data_text = ""
             car_image = article.find("img")["src"] if article.find("img") else ""
 
-            if extra_data is not None:
-                extra_data_text = extra_data.text.strip()
-                parts = [part.strip() for part in extra_data_text.split("•")]
-                engine_l = parts[0] if len(parts) > 0 else ""
-                engine_hp = parts[1] if len(parts) > 1 else ""
-                extra_data_text = parts[2] if len(parts) > 2 else ""
-                
+            if extra_data is not None and "•" in extra_data.text:
+                parts = [part.strip() for part in extra_data.text.strip().split("•")]
+
+                engine_l = None
+                engine_hp = None
+                extra_data_text = None
+
+                for i, part in enumerate(parts):
+                    if "cm3" in part.lower():
+                        engine_l = part
+
+                        remaining = parts[i + 1:]
+
+                        if remaining and "km" in remaining[0].lower():
+                            engine_hp = remaining[0]
+                            remaining = remaining[1:]
+
+                        if remaining:
+                            extra_data_text = " • ".join(remaining)
+
+                        break
+
+                if engine_l is None:
+                    for i, part in enumerate(parts):
+                        if "km" in part.lower():
+                            engine_hp = part
+                            remaining = parts[i + 1:]
+
+                            if remaining:
+                                extra_data_text = " • ".join(remaining)
+
+                            break
+
+                    if engine_hp is None:
+                        extra_data_text = " • ".join(parts)
+
+            else:
+                engine_l = None
+                engine_hp = None
+                extra_data_text = None
+                        
 
             if mileage and price and fuel_type and gearbox and year: #after all data is collected
                 
@@ -69,13 +103,8 @@ def getscrapingdata(pages, include_damaged_vehicles, link_to_look):
 
                 # Remove car image for CSV export
                 if use_csv_instead:
-                    car_image = None
+                    car_image = None                        
 
-                # Fix for when the offer doesn't have hp information
-                
-                if (extra_data_text == "" or extra_data_text == None) and engine_hp.find("KM") == -1:
-                    extra_data_text = engine_hp
-                    engine_hp = None
 
                 if not include_damaged_vehicles:
                     articles.append([

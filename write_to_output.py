@@ -1,4 +1,6 @@
 import csv
+import json
+from datetime import datetime
 
 def write_to_csv(articles):
     print("[:] Data Scraped\n[:] Writing to CSV...")
@@ -8,9 +10,15 @@ def write_to_csv(articles):
         for row in articles:
             writer.writerow(row)
             
-def write_to_js(articles):
+def write_to_js(articles, source_link=""):
     print("[:] Data Scraped\n[:] Writing to JS to view on the website...")
+    scrape_info = {
+        "sourceLink": source_link,
+        "scrapedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "articleCount": len(articles), 
+    }
     with open("output.js", "w", encoding="utf-8") as jsfile:
+        jsfile.write("const scrapeInfo = " + json.dumps(scrape_info, ensure_ascii=False) + ";\n\n")
         jsfile.write("const articles = [\n")
         for row in articles:
             # remove ' from all string values (breaks the website if someone decides to add it)

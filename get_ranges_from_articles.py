@@ -34,6 +34,7 @@ def get_ranges(articles, damaged_articles):
             continue
 
         year = int(article[5])
+        print(article[0], article[1], article[2], article[3], article[4], article[5], article[6], article[7], article[8], article[9], article[10])
         if article[7] is not None:
             hp = int(article[7].split()[0])  # change "150 KM" -> 150
         else:
