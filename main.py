@@ -18,6 +18,7 @@ from data_from_link import change_damaged_vehicles_param
 from write_to_output import write_to_js,write_to_csv
 from get_ranges_from_articles import get_ranges
 from point_calculator import calculate_article_points
+from html_item_pointers import article_count, pages_count
 
 def send_request():
     from shared import link_to_look
@@ -44,14 +45,14 @@ def send_request():
     print("Website loaded")
 
     #total_articles = soup.find("b").text # they had to change it :skull:
-    text = str(soup.find("p", class_="ooa-1h4mewe").text).replace(" ", "")
-    total_articles = int(re.search(r'\d+', text).group())
+    articles_html = str(soup.find("p", class_=article_count).text).replace(" ", "")
+    total_articles = int(re.search(r'\d+', articles_html).group())
     print("[:] Found total articles:", total_articles)
 
     should_be_pages = math.ceil(int(total_articles) / 32)
     pages = 1
-    if soup.find("li", class_="ooa-6ysn8b"):
-        pages = soup.find("li", class_="ooa-6ysn8b").text
+    if soup.find("li", class_=pages_count):
+        pages = soup.find("li", class_=pages_count).text
 
     if (pages != should_be_pages):
         print("[!] Page count mismatch between scraped from website and calculated from the amount of results:", pages, "!=", should_be_pages)

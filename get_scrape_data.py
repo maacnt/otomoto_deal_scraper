@@ -2,6 +2,7 @@ from bs4 import BeautifulSoup # type: ignore
 # for some reason i have to ignore the import error for bs4 /shrug 
 from shared import articles, headers, random, requests, debug_mode, damaged_articles, use_csv_instead
 from point_calculator import calculate_points
+from html_item_pointers import price_pointer, title_pointer, extra_data_pointer
 
 def getscrapingdata(pages, include_damaged_vehicles, link_to_look):
     from debug_print import debug_print
@@ -26,10 +27,10 @@ def getscrapingdata(pages, include_damaged_vehicles, link_to_look):
             fuel_type = article.find("dd", {"data-parameter": "fuel_type"})
             gearbox = article.find("dd", {"data-parameter": "gearbox"})
             year = article.find("dd", {"data-parameter": "year"})
-            price = article.find("h3", class_="ooa-3ewd90")
-            title = article.find("h2", class_="ooa-ezpr21")
+            price = article.find("h3", class_=price_pointer)
+            title = article.find("h2", class_=title_pointer)
             link = article.find("a")
-            extra_data = article.find("p", class_="ooa-nxfgg7")
+            extra_data = article.find("p", class_=extra_data_pointer)
             engine_l = engine_hp = extra_data_text = ""
             car_image = article.find("img")["src"] if article.find("img") else ""
 
