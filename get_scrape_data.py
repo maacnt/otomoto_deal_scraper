@@ -1,3 +1,5 @@
+import re
+
 from bs4 import BeautifulSoup # type: ignore 
 # for some reason i have to ignore the import error for bs4 /shrug 
 from shared import articles, headers, random, requests, debug_mode, damaged_articles, use_csv_instead
@@ -34,8 +36,19 @@ def getscrapingdata(pages, include_damaged_vehicles, link_to_look):
             engine_l = engine_hp = extra_data_text = ""
             car_image = article.find("img")["src"] if article.find("img") else ""
 
-            if extra_data is not None and "•" in extra_data.text:
-                parts = [part.strip() for part in extra_data.text.strip().split("•")]
+            if mileage is None or price is None or fuel_type is None or gearbox is None or year is None:
+                debug_print("[DEBUG] Skipping article due to missing data: on link", {
+                    "link": link["href"] if link else "",
+                    "mileage": mileage,
+                    "price": price,
+                    "fuel_type": fuel_type,
+                    "gearbox": gearbox,
+                    "year": year
+                })
+                continue
+
+            if extra_data is not None and re.search(r"[•·]", extra_data.text):
+                parts = [p.strip() for p in re.split(r"[•·]", extra_data.text.strip())]
 
                 engine_l = None
                 engine_hp = None
